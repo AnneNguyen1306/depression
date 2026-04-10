@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trắc nghiệm 100 Từ Vựng Tiếng Hàn: Tôi muốn chết nhưng vẫn muốn ăn Tteokbokki</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background-color: #f0f4f8; 
+            color: #333; 
+            margin: 0; 
+            padding: 20px; 
+        }
+        .container { max-width: 800px; margin: 0 auto; }
+        h1 { text-align: center; color: #2c3e50; font-size: 1.8em; margin-bottom: 20px; }
+        
+        /* Bảng điểm dính ở trên cùng */
+        .score-banner {
+            position: sticky;
+            top: 10px;
+            background: #3498db;
+            color: #fff;
+            padding: 15px;
+            text-align: center;
+            font-size: 1.2em;
+            font-weight: bold;
+            z-index: 100;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+        }
+
+        /* Thẻ câu hỏi */
+        .question-card { 
+            background: #fff; 
+            border-radius: 12px; 
+            padding: 25px; 
+            margin-bottom: 20px; 
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05); 
+            transition: transform 0.2s;
+        }
+        .question-card:hover { transform: translateY(-2px); }
+        .q-header { font-size: 0.9em; color: #7f8c8d; font-weight: bold; margin-bottom: 10px; text-transform: uppercase;}
+        .q-word { font-size: 2.5em; font-weight: bold; color: #2c3e50; margin-bottom: 20px; text-align: center; }
+        
+        /* Grid đáp án */
+        .options { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        @media (max-width: 600px) { .options { grid-template-columns: 1fr; } }
+        
+        .opt-btn { 
+            padding: 15px; font-size: 1.05em; border: 2px solid #e0e6ed; 
+            border-radius: 8px; background: #fff; cursor: pointer; 
+            transition: 0.2s; text-align: center; font-weight: 500; color: #34495e;
+        }
+        .opt-btn:hover:not(:disabled) { border-color: #3498db; background: #ebf5fb; }
+        .opt-btn:disabled { cursor: default; }
+        
+        /* Trạng thái đúng/sai */
+        .opt-btn.correct { background: #d4edda; border-color: #28a745; color: #155724; }
+        .opt-btn.wrong { background: #f8d7da; border-color: #dc3545; color: #721c24; }
+        
+        /* Hộp giải thích chi tiết */
+        .explanation { 
+            margin-top: 20px; padding: 15px; border-radius: 8px; 
+            background: #f8f9fa; border-left: 5px solid #3498db; line-height: 1.6;
+            animation: fadeIn 0.5s;
+        }
+        .explanation strong { color: #e74c3c; }
+        .hanja-box {
+            display: inline-block; background: #e8f4fd; color: #2980b9; 
+            padding: 5px 10px; border-radius: 5px; font-size: 0.95em; 
+            margin-top: 8px; font-weight: 500; border: 1px solid #bde0fe;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .footer { text-align: center; margin-top: 40px; color: #95a5a6; font-size: 0.9em; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Trắc nghiệm 100 Từ Vựng Tiếng Hàn (Có giải thích Hán Hàn)</h1>
+    <div class="score-banner" id="score-text">Điểm: 0 / 0 (Đã làm: 0/100)</div>
+    <div id="quiz-container"></div>
+    <div class="footer">Chúc bạn học tốt trên GitHub Pages!</div>
+</div>
+
+<script>
+// 1. Data bộ 100 từ vựng với giải thích Hán Hàn
+const vocabList = [
+    { kr: "기분부전장애", vn: "Rối loạn khí sắc", detail: "Tình trạng trầm cảm nhẹ nhưng kéo dài dai dẳng.", hanja: "氣分不全障礙 (Khí phân bất toàn chướng ngại)" },
+    { kr: "불안장애", vn: "Rối loạn lo âu", detail: "Luôn cảm thấy lo lắng, bất an thái quá.", hanja: "不安障礙 (Bất an chướng ngại)" },
+    { kr: "우울증", vn: "Chứng trầm cảm", detail: "Căn bệnh tâm lý phổ biến được đề cập xuyên suốt cuốn sách.", hanja: "憂鬱症 (Ưu uất chứng)" },
+    { kr: "강박증", vn: "Chứng ám ảnh cưỡng chế", detail: "Bị ám ảnh bởi một suy nghĩ và phải thực hiện hành vi lặp lại.", hanja: "強迫症 (Cường bách chứng)" },
+    { kr: "자존감", vn: "Lòng tự trọng/Giá trị bản thân", detail: "Mức độ đánh giá và tôn trọng giá trị của chính mình.", hanja: "自尊感 (Tự tôn cảm)" },
+    { kr: "죄책감", vn: "Cảm giác tội lỗi", detail: "Cảm xúc tiêu cực khi cho rằng mình đã làm sai điều gì đó.", hanja: "罪責感 (Tội trách cảm)" },
+    { kr: "열등감", vn: "Cảm giác tự ti", detail: "Cảm thấy bản thân thấp kém hơn so với người khác.", hanja: "劣等感 (Liệt đẳng cảm)" },
+    { kr: "정신과", vn: "Khoa tâm thần", detail: "Nơi tác giả đến để tư vấn và điều trị tâm lý.", hanja: "精神科 (Tinh thần khoa)" },
+    { kr: "상담", vn: "Tư vấn", detail: "Quá trình trò chuyện với bác sĩ để giải tỏa.", hanja: "相談 (Tương đàm)" },
+    { kr: "진단", vn: "Chẩn đoán", detail: "Việc bác sĩ xác định bệnh dựa trên triệu chứng.", hanja: "診斷 (Chẩn đoán)" },
+    { kr: "처방", vn: "Đơn thuốc", detail: "Biện pháp điều trị hoặc thuốc do bác sĩ chỉ định.", hanja: "處方 (Xứ phương / Kê phương thuốc)" },
+    { kr: "환청", vn: "Ảo thanh", detail: "Nghe thấy những âm thanh không có thực trong đầu.", hanja: "幻聽 (Ảo thính)" },
+    { kr: "공포", vn: "Kinh hãi/Sợ hãi", detail: "Nỗi sợ hãi tột độ trước một điều gì đó.", hanja: "恐怖 (Khủng bố)" },
+    { kr: "무력감", vn: "Cảm giác bất lực", detail: "Cảm thấy không có sức lực, không thể làm được gì.", hanja: "無力感 (Vô lực cảm)" },
+    { kr: "양가감정", vn: "Cảm xúc lưỡng lự (yêu ghét lẫn lộn)", detail: "Sự tồn tại song song của hai luồng cảm xúc trái ngược.", hanja: "兩價感情 (Lưỡng giá cảm tình)" },
+    { kr: "자기학대", vn: "Tự ngược đãi bản thân", detail: "Hành vi làm tổn thương chính mình về thể xác hoặc tinh thần.", hanja: "自己虐待 (Tự kỷ ngược đãi)" },
+    { kr: "자기처벌", vn: "Tự trừng phạt", detail: "Xu hướng tự phạt bản thân vì những lỗi lầm tưởng tượng hoặc thực tế.", hanja: "自己處罰 (Tự kỷ xứ phạt)" },
+    { kr: "극단적", vn: "Cực đoan", detail: "Suy nghĩ hoặc hành động đẩy sự việc đến mức giới hạn.", hanja: "極端的 (Cực đoan đích)" },
+    { kr: "충동적", vn: "Tính bốc đồng", detail: "Hành động thiếu suy nghĩ, bộc phát theo cảm xúc nhất thời.", hanja: "衝動的 (Xung động đích)" },
+    { kr: "인지", vn: "Nhận thức", detail: "Khả năng hiểu và nhận biết vấn đề của bản thân.", hanja: "認知 (Nhận tri)" },
+    { kr: "내성적", vn: "Tính cách hướng nội", detail: "Người có xu hướng tập trung vào thế giới nội tâm.", hanja: "內向的 (Nội hướng đích)" },
+    { kr: "소심하다", vn: "Nhát gan/Hẹp hòi", detail: "Thiếu tự tin, hay lo sợ những điều nhỏ nhặt.", hanja: "小心 (Tiểu tâm)" },
+    { kr: "의존성", vn: "Tính phụ thuộc", detail: "Dựa dẫm quá nhiều vào người khác về mặt tình cảm.", hanja: "依存性 (Y tồn tính)" },
+    { kr: "가식적", vn: "Giả tạo/Hình thức", detail: "Bề ngoài không đúng với bản chất thật bên trong.", hanja: "假飾的 (Giả sức đích - Trang sức giả tạo)" },
+    { kr: "완벽주의", vn: "Chủ nghĩa hoàn hảo", detail: "Sự theo đuổi sự hoàn hảo tuyệt đối.", hanja: "完璧主義 (Hoàn bích chủ nghĩa)" },
+    { kr: "수동적", vn: "Tính thụ động", detail: "Chờ đợi người khác hành động, thiếu chủ động.", hanja: "受動的 (Thụ động đích)" },
+    { kr: "폐쇄적", vn: "Tính khép kín", detail: "Không muốn giao tiếp hoặc mở lòng với thế giới bên ngoài.", hanja: "閉鎖的 (Bế tỏa đích - Khóa chặt lại)" },
+    { kr: "일탈", vn: "Sự chệch hướng/Phá cách", detail: "Thoát khỏi những quy chuẩn hoặc thói quen thường ngày.", hanja: "逸脫 (Dật thoát - Thoát ra ngoài)" },
+    { kr: "나약하다", vn: "Yếu đuối/Ủy mị", detail: "Thiếu sức mạnh về tinh thần hoặc thể chất.", hanja: "懦弱 (Nhu nhược)" },
+    { kr: "독립적", vn: "Tính độc lập", detail: "Có khả năng tự đứng trên đôi chân của mình.", hanja: "獨立的 (Độc lập đích)" },
+    { kr: "입체적", vn: "Tính đa chiều", detail: "Nhìn nhận con người hoặc sự việc ở nhiều khía cạnh khác nhau.", hanja: "立體的 (Lập thể đích)" },
+    { kr: "단편적", vn: "Tính phiến diện/Một chiều", detail: "Chỉ nhìn thấy một mặt của vấn đề, thiếu bao quát.", hanja: "斷片的 (Đoạn phiến đích)" },
+    { kr: "위태롭다", vn: "Nguy hiểm/Mong manh", detail: "Trạng thái tâm lý dễ bị tổn thương hoặc dễ sụp đổ.", hanja: "危殆 (Nguy đãi - Thuần Hàn kết hợp Hán)" },
+    { kr: "초라하다", vn: "Thảm hại/Tồi tàn", detail: "Cảm giác bản thân thấp kém, không có giá trị.", hanja: "[Từ thuần Hàn - Không có Hán tự]" },
+    { kr: "비겁하다", vn: "Hèn nhát", detail: "Không dám đối mặt với sự thật hoặc trốn tránh trách nhiệm.", hanja: "卑怯 (Ti khiếp - Thấp hèn sợ hãi)" },
+    { kr: "치사하다", vn: "Nhỏ nhen/Bẩn tính", detail: "Tính toán chi li, ích kỷ trong cách hành xử.", hanja: "恥事 (Sỉ sự - Việc đáng xấu hổ)" },
+    { kr: "유난스럽다", vn: "Quá lố/Khác thường", detail: "Phản ứng thái quá so với mức bình thường.", hanja: "[Từ thuần Hàn - Có gốc 유난]" },
+    { kr: "냉소적", vn: "Sự hoài nghi/Lạnh nhạt", detail: "Thái độ mỉa mai, không tin tưởng vào những điều tốt đẹp.", hanja: "冷笑的 (Lãnh tiếu đích - Cười nhạt)" },
+    { kr: "담담하다", vn: "Bình thản/Điềm nhiên", detail: "Giữ được sự bình tĩnh, không bộc lộ quá nhiều cảm xúc.", hanja: "淡淡 (Đạm đạm)" },
+    { kr: "진실하다", vn: "Chân thực", detail: "Sống đúng với bản chất, không giả dối.", hanja: "眞實 (Chân thực)" },
+    { kr: "극복하다", vn: "Khắc phục/Vượt qua", detail: "Vượt qua khó khăn, trở ngại về tâm lý.", hanja: "克服 (Khắc phục)" },
+    { kr: "상대하다", vn: "Đối mặt/Đối phó", detail: "Trực tiếp giải quyết hoặc tiếp xúc với ai/điều gì đó.", hanja: "相對 (Tương đối / Đối mặt)" },
+    { kr: "치유하다", vn: "Chữa lành", detail: "Làm lành những tổn thương trong tâm hồn.", hanja: "治癒 (Trị dũ - Chữa bệnh)" },
+    { kr: "반복되다", vn: "Bị lặp lại", detail: "Xảy ra nhiều lần theo một vòng lặp (như thói quen xấu).", hanja: "反復 (Phản phục)" },
+    { kr: "관찰하다", vn: "Quan sát", detail: "Nhìn nhận và phân tích kỹ lưỡng bản thân.", hanja: "觀察 (Quan sát)" },
+    { kr: "포장하다", vn: "Bao biện/Tô vẽ", detail: "Cố gắng che giấu khuyết điểm bằng những vỏ bọc tốt đẹp.", hanja: "包裝 (Bao trang - Đóng gói)" },
+    { kr: "수용하다", vn: "Tiếp nhận/Chấp nhận", detail: "Chấp nhận bản thân dù có khuyết điểm.", hanja: "受容 (Thụ dung - Thu nhận)" },
+    { kr: "부정하다", vn: "Phủ nhận", detail: "Không thừa nhận sự thật hoặc cảm xúc của chính mình.", hanja: "否定 (Phủ định)" },
+    { kr: "애쓰다", vn: "Cố gắng hết sức", detail: "Nỗ lực, thường mang hàm ý cố gồng mình chịu đựng.", hanja: "[Từ thuần Hàn - Không có Hán tự]" },
+    { kr: "견디다", vn: "Chịu đựng/Chống chọi", detail: "Vượt qua nỗi đau hoặc giai đoạn khó khăn.", hanja: "[Từ thuần Hàn - Không có Hán tự]" },
+    { kr: "깎아내리다", vn: "Hạ thấp/Dìm hàng", detail: "Làm giảm giá trị của bản thân hoặc người khác.", hanja: "[Từ thuần Hàn]" },
+    { kr: "집착하다", vn: "Ám ảnh/Bám lấy", detail: "Không thể buông bỏ một suy nghĩ hoặc một người nào đó.", hanja: "執着 (Chấp trước)" },
+    { kr: "인정받다", vn: "Được công nhận", detail: "Nhận được sự tán thành, khen ngợi từ người khác.", hanja: "認定 (Nhận định)" },
+    { kr: "위로받다", vn: "Được an ủi", detail: "Cảm thấy nhẹ lòng hơn nhờ sự đồng cảm của người khác.", hanja: "慰勞 (Úy lạo - An ủi)" },
+    { kr: "시도하다", vn: "Thử sức/Thử làm", detail: "Dám làm một điều gì đó mới mẻ hoặc khác biệt.", hanja: "試圖 (Thí đồ - Thử nghiệm)" },
+    { kr: "직면하다", vn: "Đối diện trực tiếp", detail: "Dám nhìn thẳng vào sự thật hoặc nỗi sợ hãi.", hanja: "直面 (Trực diện)" },
+    { kr: "방치하다", vn: "Bỏ mặc/Lơ là", detail: "Không quan tâm, để mặc cho tình trạng tồi tệ đi.", hanja: "放置 (Phóng trí - Bỏ lơ)" },
+    { kr: "억압하다", vn: "Đè nén/Ức chế", detail: "Kìm nén cảm xúc, không cho chúng bộc lộ ra ngoài.", hanja: "抑壓 (Ức áp)" },
+    { kr: "표출하다", vn: "Bộc lộ ra ngoài", detail: "Thể hiện cảm xúc hoặc suy nghĩ ra bên ngoài.", hanja: "表出 (Biểu xuất)" },
+    { kr: "위장하다", vn: "Ngụy trang", detail: "Che giấu bộ mặt thật để bảo vệ bản thân.", hanja: "僞裝 (Ngụy trang)" },
+    { kr: "편견", vn: "Thành kiến/Định kiến", detail: "Những suy nghĩ rập khuôn, thường là tiêu cực.", hanja: "偏見 (Thiên kiến - Nhìn lệch lạc)" },
+    { kr: "사회생활", vn: "Đời sống xã hội", detail: "Các hoạt động và mối quan hệ diễn ra ngoài xã hội.", hanja: "社會生活 (Xã hội sinh hoạt)" },
+    { kr: "인간관계", vn: "Quan hệ nhân sinh", detail: "Mối quan hệ giữa người với người.", hanja: "人間關係 (Nhân gian quan hệ)" },
+    { kr: "공감", vn: "Sự đồng cảm", detail: "Khả năng thấu hiểu và chia sẻ cảm xúc với người khác.", hanja: "共感 (Cộng cảm)" },
+    { kr: "비난", vn: "Sự chỉ trích", detail: "Lời chê trách, phê phán gay gắt.", hanja: "非難 (Phi nan)" },
+    { kr: "평가", vn: "Sự đánh giá", detail: "Việc đưa ra nhận xét, đo lường giá trị của ai đó.", hanja: "評價 (Bình giá)" },
+    { kr: "기준", vn: "Tiêu chuẩn", detail: "Mức độ để so sánh, thường do xã hội hoặc bản thân đặt ra.", hanja: "基準 (Cơ chuẩn)" },
+    { kr: "모멸감", vn: "Cảm giác bị sỉ nhục", detail: "Sự tủi nhục tột độ khi bị coi thường.", hanja: "侮蔑感 (Vũ miệt cảm - Cảm giác bị khinh bỉ)" },
+    { kr: "소속감", vn: "Cảm giác thuộc về", detail: "Cảm thấy mình là một phần của tổ chức hoặc nhóm.", hanja: "所屬感 (Sở thuộc cảm)" },
+    { kr: "괴리감", vn: "Cảm giác xa cách", detail: "Cảm nhận sự khác biệt lớn giữa thực tế và lý tưởng.", hanja: "乖離感 (Quai ly cảm - Xa rời)" },
+    { kr: "배경", vn: "Bối cảnh", detail: "Hoàn cảnh gia đình hoặc môi trường sống xung quanh.", hanja: "背景 (Bối cảnh)" },
+    { kr: "원인", vn: "Nguyên nhân", detail: "Lý do dẫn đến một vấn đề tâm lý nào đó.", hanja: "原因 (Nguyên nhân)" },
+    { kr: "결과", vn: "Kết quả", detail: "Hệ quả của những suy nghĩ và hành động.", hanja: "結果 (Kết quả)" },
+    { kr: "영향", vn: "Ảnh hưởng", detail: "Tác động từ người khác hoặc môi trường lên bản thân.", hanja: "影響 (Ảnh hưởng)" },
+    { kr: "환경", vn: "Môi trường/Hoàn cảnh", detail: "Điều kiện sống tác động đến tâm lý.", hanja: "環境 (Hoàn cảnh)" },
+    { kr: "시선", vn: "Ánh nhìn", detail: "Cách người đời nhìn nhận, đánh giá mình.", hanja: "視線 (Thị tuyến)" },
+    { kr: "압박", vn: "Áp lực", detail: "Sự đè nén về mặt tinh thần phải hoàn thành một điều gì đó.", hanja: "壓迫 (Áp bách)" },
+    { kr: "상처", vn: "Vết thương lòng", detail: "Những tổn thương tâm lý sâu sắc.", hanja: "傷處 (Thương xứ)" },
+    { kr: "해결책", vn: "Giải pháp", detail: "Cách thức để vượt qua vấn đề.", hanja: "解決策 (Giải quyết sách)" },
+    { kr: "과정", vn: "Quá trình", detail: "Hành trình diễn biến tâm lý hoặc điều trị.", hanja: "過程 (Quá trình)" },
+    { kr: "에세이", vn: "Tản văn/Tùy bút", detail: "Thể loại của cuốn sách này.", hanja: "[Từ mượn tiếng Anh: Essay]" },
+    { kr: "폭식", vn: "Ăn quá độ", detail: "Hành vi ăn uống mất kiểm soát do căng thẳng tâm lý.", hanja: "暴食 (Bạo thực - Ăn bạo)" },
+    { kr: "원시적", vn: "Tính nguyên thủy", detail: "Bản năng cơ bản nhất của con người (ví dụ như ăn, ngủ).", hanja: "原始的 (Nguyên thủy đích)" },
+    { kr: "퇴행", vn: "Sự thoái lui", detail: "Trạng thái quay trở lại những hành vi nguyên thủy, trẻ con.", hanja: "退行 (Thoái hành - Đi lùi lại)" },
+    { kr: "만족도", vn: "Mức độ thỏa mãn", detail: "Sự hài lòng với cuộc sống hiện tại.", hanja: "滿足度 (Mãn túc độ)" },
+    { kr: "일회적", vn: "Tính nhất thời/Một lần", detail: "Sự thỏa mãn ngắn hạn (như niềm vui sau khi ăn 폭식).", hanja: "一回的 (Nhất hồi đích)" },
+    { kr: "지속적", vn: "Tính liên tục/Bền vững", detail: "Sự phát triển hoặc duy trì lâu dài.", hanja: "持續的 (Trì tục đích)" },
+    { kr: "평범함", vn: "Sự bình thường", detail: "Chấp nhận bản thân không cần phải quá xuất chúng.", hanja: "平凡 (Bình phàm)" },
+    { kr: "특별함", vn: "Sự đặc biệt", detail: "Mong muốn hoặc ảo tưởng bản thân phải luôn khác biệt.", hanja: "特別 (Đặc biệt)" },
+    { kr: "모순", vn: "Mâu thuẫn", detail: "Sự trái ngược trong chính suy nghĩ và hành động.", hanja: "矛盾 (Mâu thuẫn)" },
+    { kr: "공허함", vn: "Sự trống rỗng", detail: "Cảm giác không có ý nghĩa, mất phương hướng.", hanja: "空虛感 (Không hư cảm)" },
+    { kr: "외로움", vn: "Sự cô đơn", detail: "Cảm thấy đơn độc dù có thể đang ở giữa đám đông.", hanja: "[Từ thuần Hàn - Gốc 외롭다]" },
+    { kr: "괴로움", vn: "Sự khổ sở", detail: "Nỗi đau đớn về thể xác hoặc tinh thần.", hanja: "[Từ thuần Hàn - Gốc 괴롭다]" },
+    { kr: "감정 기복", vn: "Sự biến đổi tâm trạng", detail: "Tâm trạng lên xuống thất thường không ổn định.", hanja: "感情起伏 (Cảm tình khởi phục - Tình cảm nhấp nhô)" },
+    { kr: "자기 객관화", vn: "Khách quan hóa bản thân", detail: "Nhìn nhận lại bản thân từ góc nhìn của một người ngoài.", hanja: "自己 客觀化 (Tự kỷ Khách quan hóa)" },
+    { kr: "초자아", vn: "Siêu ngã", detail: "Khái niệm tâm lý học chỉ phần nhân cách kiểm soát đạo đức (Superego).", hanja: "超自我 (Siêu tự ngã)" },
+    { kr: "열망", vn: "Khao khát", detail: "Mong muốn mãnh liệt điều gì đó.", hanja: "熱望 (Nhiệt vọng)" },
+    { kr: "치부", vn: "Điểm xấu hổ/Vết nhơ", detail: "Những góc khuất muốn giấu giếm không cho ai biết.", hanja: "恥部 (Sỉ bộ - Phần xấu hổ)" },
+    { kr: "이면", vn: "Mặt trái/Mặt sau", detail: "Mặt khuất đằng sau lớp vỏ bọc hào nhoáng.", hanja: "裏面 (Lý diện - Mặt trong)" },
+    { kr: "마음가짐", vn: "Thái độ tâm trí/Tâm thế", detail: "Cách chuẩn bị tâm lý để đối mặt với sự việc.", hanja: "[Từ thuần Hàn]" }
+];
+
+// 2. Logic tạo mảng câu hỏi với đáp án nhiễu (distractors)
+const quizData = vocabList.map((item, index) => {
+    // Tìm 3 đáp án sai ngẫu nhiên
+    let pool = vocabList.filter((_, i) => i !== index);
+    pool.sort(() => 0.5 - Math.random());
+    let distractors = [pool[0].vn, pool[1].vn, pool[2].vn];
+    
+    // Gộp đáp án đúng và sai, sau đó xáo trộn
+    let options = [...distractors, item.vn];
+    options.sort(() => 0.5 - Math.random());
+    
+    return {
+        kr: item.kr,
+        options: options,
+        correctIndex: options.indexOf(item.vn),
+        answerText: item.vn,
+        detail: item.detail,
+        hanja: item.hanja
+    };
+});
+
+// 3. Render lên giao diện HTML
+let score = 0;
+let answeredCount = 0;
+const container = document.getElementById('quiz-container');
+
+function initQuiz() {
+    let htmlContent = '';
+    quizData.forEach((q, qIndex) => {
+        htmlContent += `
+        <div class="question-card" id="card-${qIndex}">
+            <div class="q-header">Câu hỏi ${qIndex + 1} / 100</div>
+            <div class="q-word">${q.kr}</div>
+            <div class="options" id="options-${qIndex}">
+                ${q.options.map((opt, oIndex) => `
+                    <button class="opt-btn" onclick="checkAnswer(${qIndex}, ${oIndex}, this)">${opt}</button>
+                `).join('')}
+            </div>
+            <div class="explanation" id="exp-${qIndex}" style="display:none;">
+                <strong>Đáp án đúng: ${q.answerText}</strong><br><br>
+                <em>Giải thích chi tiết:</em> ${q.detail}<br>
+                <div class="hanja-box">📖 ${q.hanja}</div>
+            </div>
+        </div>
+        `;
+    });
+    container.innerHTML = htmlContent;
+}
+
+// 4. Xử lý chấm điểm khi click
+function checkAnswer(qIndex, selectedIndex, btnElem) {
+    const q = quizData[qIndex];
+    const optionsDiv = document.getElementById(`options-${qIndex}`);
+    const buttons = optionsDiv.querySelectorAll('.opt-btn');
+    
+    // Vô hiệu hóa các nút sau khi đã chọn
+    buttons.forEach((b, index) => {
+        b.disabled = true;
+        // Bôi xanh đáp án đúng
+        if (index === q.correctIndex) {
+            b.classList.add('correct');
+        } 
+        // Bôi đỏ nếu chọn sai
+        else if (index === selectedIndex) {
+            b.classList.add('wrong');
+        }
+    });
+    
+    // Tính điểm
+    answeredCount++;
+    if (selectedIndex === q.correctIndex) {
+        score++;
+    }
+    document.getElementById('score-text').innerText = `Điểm: ${score} / ${answeredCount} (Đã làm: ${answeredCount}/100)`;
+    
+    // Hiển thị khung giải thích
+    document.getElementById(`exp-${qIndex}`).style.display = 'block';
+}
+
+// Khởi chạy khi load xong
+window.onload = initQuiz;
+</script>
+
+</body>
+</html>
